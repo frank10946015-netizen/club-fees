@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#113b35">
+  <title>羽球社分帳</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #173831;
+      background: #eef3ef;
+      --muted: #50645a;
+      --line: #d8e3da;
+      --accent: #216149;
+      --focus: #347a56;
+      --surface: #fff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    h1, h2, p, ul, dl, dd { margin: 0; }
+    button, input { font: inherit; }
+    button, input[type="checkbox"] { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+    .shell { width: min(100% - 2rem, 70rem); margin: 2rem auto 3rem; }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      min-height: 12rem;
+      display: grid;
+      align-content: end;
+      gap: .65rem;
+      padding: clamp(1.4rem, 4vw, 2.5rem);
+      border-radius: 1.5rem;
+      background: #113b35;
+      color: #fff;
+    }
+
+    .hero h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.12; letter-spacing: -.045em; }
+    .hero p { color: #daebd9; line-height: 1.55; }
+    .court {
+      position: absolute;
+      z-index: -1;
+      top: -3.7rem;
+      right: -1rem;
+      width: clamp(11rem, 42vw, 28rem);
+      height: 18rem;
+      transform: rotate(-22deg);
+      border: 2px solid currentColor;
+      color: #9ecb8d;
+      opacity: .3;
+    }
+    .court::before, .court::after { position: absolute; content: ""; }
+    .court::before { inset: 1.25rem 0; border-block: 2px solid currentColor; }
+    .court::after {
+      inset: 0 29%;
+      border-inline: 2px solid currentColor;
+      background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+      align-items: start;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .entry, .results { min-width: 0; }
+    .entry { display: grid; gap: 1rem; }
+    .panel { padding: clamp(1rem, 3vw, 1.4rem); border: 1px solid var(--line); border-radius: 1.1rem; background: var(--surface); }
+    .section-title { font-size: 1.2rem; line-height: 1.3; }
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .35rem .75rem; }
+    .quiet { color: var(--muted); font-size: .875rem; line-height: 1.55; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1rem; }
+    .field, .field-label { display: grid; gap: .35rem; min-width: 0; align-content: start; }
+    .field-label { font-weight: 650; font-size: .925rem; }
+    .field--discount { grid-column: 1 / -1; }
+    .input-wrap { position: relative; display: block; }
+    .unit { position: absolute; inset: 0 .7rem 0 auto; display: grid; place-items: center; color: var(--muted); font-weight: 500; pointer-events: none; }
+
+    input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      min-height: 2.75rem;
+      padding: .55rem .7rem;
+      border: 1px solid #bacdc0;
+      border-radius: .65rem;
+      color: inherit;
+      background: #f9fbf9;
+      font-size: 1rem;
+    }
+    .input-wrap input[type="text"] { padding-right: 2.5rem; }
+    input::placeholder { color: #65786c; opacity: 1; }
+    input[aria-invalid="true"] { border-color: #a23d35; }
+    .error { color: #9a322d; font-size: .875rem; line-height: 1.45; }
+
+    .add-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; align-items: end; margin-top: 1rem; }
+    .add-button {
+      min-height: 2.75rem;
+      padding: .45rem .9rem;
+      border: 1px solid transparent;
+      border-radius: .65rem;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+    .add-button:hover { background: #184d3a; }
+    .roster { list-style: none; padding: 0; margin-top: .85rem; }
+
+    .roster-row, .charge-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: .65rem;
+      padding: .6rem 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .person-name { overflow-wrap: anywhere; min-width: 0; font-weight: 650; }
+    .newcomer-toggle { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; font-size: .875rem; white-space: nowrap; cursor: pointer; }
+    input[type="checkbox"] { width: 1rem; height: 1rem; margin: 0; accent-color: var(--accent); }
+    .remove-button { min-height: 2rem; padding: .25rem .4rem; border: 1px solid transparent; border-radius: .4rem; color: var(--muted); background: transparent; font-size: .875rem; }
+    .remove-button:hover { background: #f3ebe8; color: #842f2c; }
+    .roster-hint { margin-top: .75rem; }
+
+    .results { border-color: #c5daca; }
+    .results .section-head { margin-bottom: 1rem; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    .result-tile { min-width: 0; padding: .9rem; border: 1px solid #dce9db; border-radius: .75rem; background: #f2f7ee; }
+    .result-tile--organizer { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: .75rem; background: #e5f0dc; border-color: #d9e7ce; }
+    .result-tile dt { color: #315144; font-size: .875rem; font-weight: 650; }
+    .result-tile dd { margin-top: .2rem; overflow-wrap: anywhere; font-size: clamp(1.2rem, 3vw, 1.85rem); font-weight: 750; line-height: 1.2; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+    .result-tile--organizer dd { font-size: 1.2rem; }
+    .charge-list { list-style: none; padding: 0; }
+    .charge-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+    .charge-person { display: flex; gap: .25rem .5rem; align-items: baseline; flex-wrap: wrap; min-width: 0; }
+    .charge-amount { font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+    .breakdown { display: grid; gap: .55rem; margin-top: 1.15rem; }
+    .breakdown h3 { margin: 0; font-size: 1rem; }
+    .totals { display: grid; gap: .45rem; border-top: 1px solid var(--line); padding-top: .85rem; margin-top: .15rem; }
+    .totals div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: .75rem; font-size: .875rem; }
+    .totals dd { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-weight: 650; }
+    .rounding-note { padding: .6rem .75rem; border-radius: .55rem; background: #fff4de; color: #674c1c; }
+    .empty { margin-top: 1rem; }
+
+    @media (max-width: 46rem) {
+      .shell { margin-top: 1rem; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .hero { min-height: 9rem; }
+      .court { opacity: .2; }
+    }
+    @media (max-width: 23rem) {
+      .shell { width: calc(100% - 1rem); }
+      .panel { padding: .85rem; }
+      .result-tile { padding: .7rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <span class="court" aria-hidden="true"></span>
+      <h1>羽球社分帳</h1>
+      <p>填本週總費用和出席名單，查每個人要付多少。</p>
+    </header>
+
+    <div class="workspace">
+      <div class="entry">
+        <section class="panel" aria-labelledby="expenses-title">
+          <h2 class="section-title" id="expenses-title">本週費用</h2>
+          <div class="fields">
+            <div class="field">
+              <label class="field-label" for="court-cost">場地費總額
+                <span class="input-wrap">
+                  <input id="court-cost" type="text" inputmode="decimal" placeholder="0" aria-describedby="court-error">
+                  <span class="unit" aria-hidden="true">元</span>
+                </span>
+              </label>
+              <p class="error" id="court-error" hidden>請輸入大於或等於 0 的金額，最多兩位小數。</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="shuttle-cost">球費總額
+                <span class="input-wrap">
+                  <input id="shuttle-cost" type="text" inputmode="decimal" placeholder="0" aria-describedby="shuttle-error">
+                  <span class="unit" aria-hidden="true">元</span>
+                </span>
+              </label>
+              <p class="error" id="shuttle-error" hidden>請輸入大於或等於 0 的金額，最多兩位小數。</p>
+            </div>
+            <div class="field field--discount">
+              <label class="field-label" for="discount">新人折扣
+                <span class="input-wrap">
+                  <input id="discount" type="text" inputmode="decimal" placeholder="例如 5" aria-describedby="discount-hint discount-error">
+                  <span class="unit" aria-hidden="true">折</span>
+                </span>
+              </label>
+              <p class="quiet" id="discount-hint">5 折付一半，0 折免費，10 折原價。有新人時才需要填。</p>
+              <p class="error" id="discount-error" hidden>請輸入 0 到 10 之間的折數，最多兩位小數。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="roster-title">
+          <div class="section-head">
+            <h2 class="section-title" id="roster-title">出席名單</h2>
+            <p class="quiet" id="roster-count">0 人出席</p>
+          </div>
+          <form class="add-form" id="add-form">
+            <label class="field-label" for="member-name">出席者姓名
+              <input id="member-name" type="text" autocomplete="off" required aria-describedby="roster-hint">
+            </label>
+            <button class="add-button" type="submit">加入</button>
+          </form>
+          <p class="quiet roster-hint" id="roster-hint">第一次參加的人請勾選「新人」。</p>
+          <ul class="roster" id="roster" aria-label="出席者" hidden></ul>
+        </section>
+      </div>
+
+      <section class="panel results" aria-labelledby="results-title">
+        <div class="section-head">
+          <h2 class="section-title" id="results-title">本週應付</h2>
+          <p class="quiet">每人四捨五入到整元</p>
+        </div>
+        <dl class="result-grid" aria-live="polite" aria-atomic="true">
+          <div class="result-tile">
+            <dt>一般社員每人</dt>
+            <dd id="regular-payment">—</dd>
+          </div>
+          <div class="result-tile">
+            <dt>新人每人</dt>
+            <dd id="newcomer-payment">—</dd>
+          </div>
+          <div class="result-tile result-tile--organizer">
+            <dt>主辦人補貼</dt>
+            <dd id="organizer-payment">—</dd>
+          </div>
+        </dl>
+        <p class="quiet empty" id="result-prompt" role="status">填入兩項總額並加入出席者，即可試算。</p>
+        <div class="breakdown" id="breakdown" hidden>
+          <h3>每人明細</h3>
+          <ul class="charge-list" id="charge-list"></ul>
+          <dl class="totals">
+            <div><dt>本週總支出</dt><dd id="total-expenses"></dd></div>
+            <div><dt>社員應付合計（含新人）</dt><dd id="total-members"></dd></div>
+            <div><dt>加上主辦人補貼後</dt><dd id="total-payment"></dd></div>
+          </dl>
+          <p class="quiet rounding-note" id="rounding-note" hidden></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const courtCost = document.querySelector("#court-cost");
+    const shuttleCost = document.querySelector("#shuttle-cost");
+    const discount = document.querySelector("#discount");
+    const addForm = document.querySelector("#add-form");
+    const memberName = document.querySelector("#member-name");
+    const roster = document.querySelector("#roster");
+    const rosterCount = document.querySelector("#roster-count");
+    const regularPayment = document.querySelector("#regular-payment");
+    const newcomerPayment = document.querySelector("#newcomer-payment");
+    const organizerPayment = document.querySelector("#organizer-payment");
+    const resultPrompt = document.querySelector("#result-prompt");
+    const breakdown = document.querySelector("#breakdown");
+    const chargeList = document.querySelector("#charge-list");
+    const totalExpenses = document.querySelector("#total-expenses");
+    const totalMembers = document.querySelector("#total-members");
+    const totalPayment = document.querySelector("#total-payment");
+    const roundingNote = document.querySelector("#rounding-note");
+    const participants = [];
+    const integerFormat = new Intl.NumberFormat("zh-TW");
+    const fullPrice = 1000n;
+
+    function readHundredths(input, errorId, maximum) {
+      const value = input.value.trim();
+      let result = null;
+
+      if (/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)) {
+        const [whole, fraction = ""] = value.split(".");
+        result = BigInt(whole || "0") * 100n + BigInt(fraction.padEnd(2, "0"));
+      }
+
+      const invalid = value !== "" && (result === null || (maximum !== undefined && result > maximum));
+      document.getElementById(errorId).hidden = !invalid;
+      input.setAttribute("aria-invalid", String(invalid));
+      return invalid ? null : result;
+    }
+
+    function formatAmount(yuan) {
+      return integerFormat.format(yuan) + " 元";
+    }
+
+    function formatCents(cents) {
+      const fraction = cents % 100n;
+      const decimal = fraction ? "." + String(fraction).padStart(2, "0").replace(/0$/, "") : "";
+      return integerFormat.format(cents / 100n) + decimal + " 元";
+    }
+
+    function roundYuan(numerator, denominator) {
+      // All amounts are nonnegative. Integer arithmetic keeps exact half-yuan ties.
+      return (2n * numerator + denominator) / (2n * denominator);
+    }
+
+    function addParticipant(name) {
+      const participant = { name, newcomer: false };
+      participants.push(participant);
+
+      const row = document.createElement("li");
+      row.className = "roster-row";
+
+      const nameText = document.createElement("span");
+      nameText.className = "person-name";
+      nameText.textContent = name;
+
+      const label = document.createElement("label");
+      label.className = "newcomer-toggle";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.setAttribute("aria-label", name + "是新人");
+      checkbox.addEventListener("change", () => {
+        participant.newcomer = checkbox.checked;
+        updateResults();
+      });
+      label.append(checkbox, "新人");
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "remove-button";
+      remove.textContent = "移除";
+      remove.setAttribute("aria-label", "移除 " + name);
+      remove.addEventListener("click", () => {
+        const nextControl = row.nextElementSibling?.querySelector("button")
+          || row.previousElementSibling?.querySelector("button")
+          || memberName;
+        participants.splice(participants.indexOf(participant), 1);
+        row.remove();
+        updateResults();
+        nextControl.focus();
+      });
+
+      row.append(nameText, label, remove);
+      roster.append(row);
+      updateResults();
+    }
+
+    function makeChargeRow(participant, amount) {
+      const row = document.createElement("li");
+      row.className = "charge-row";
+      const person = document.createElement("span");
+      person.className = "charge-person";
+      const name = document.createElement("span");
+      name.className = "person-name";
+      name.textContent = participant.name;
+      person.append(name);
+
+      if (participant.newcomer) {
+        const status = document.createElement("span");
+        status.className = "quiet";
+        status.textContent = "新人";
+        person.append(status);
+      }
+
+      const payment = document.createElement("span");
+      payment.className = "charge-amount";
+      payment.textContent = formatAmount(amount);
+      row.append(person, payment);
+      return row;
+    }
+
+    function updateResults() {
+      const court = readHundredths(courtCost, "court-error");
+      const shuttle = readHundredths(shuttleCost, "shuttle-error");
+      const discountedPrice = readHundredths(discount, "discount-error", fullPrice);
+      const headcount = participants.length;
+      const newcomers = participants.filter(participant => participant.newcomer).length;
+      const regulars = headcount - newcomers;
+
+      roster.hidden = headcount === 0;
+      rosterCount.textContent = headcount + " 人出席" + (newcomers ? "，" + newcomers + " 位新人" : "");
+
+      let prompt = "";
+      if (court === null || shuttle === null) {
+        prompt = "請填入兩項費用總額。沒有支出時填 0。";
+        if (!courtCost.value.trim() && !shuttleCost.value.trim() && !headcount) {
+          prompt = "填入兩項總額並加入出席者，即可試算。";
+        }
+      } else if (headcount === 0) {
+        prompt = "請先加入至少一位出席者。";
+      } else if (newcomers > 0 && discountedPrice === null) {
+        prompt = "請填入有效的新人折扣。";
+      }
+
+      resultPrompt.hidden = !prompt;
+      breakdown.hidden = Boolean(prompt);
+      if (prompt) {
+        resultPrompt.textContent = prompt;
+        regularPayment.textContent = "—";
+        newcomerPayment.textContent = "—";
+        organizerPayment.textContent = "—";
+        chargeList.replaceChildren();
+        return;
+      }
+
+      const expenses = court + shuttle;
+      const shareDenominator = BigInt(headcount) * 100n;
+      const discountDenominator = shareDenominator * fullPrice;
+      const priceMultiplier = discountedPrice ?? fullPrice;
+      const regular = roundYuan(expenses, shareDenominator);
+      const newcomer = roundYuan(expenses * priceMultiplier, discountDenominator);
+      const organizer = roundYuan(expenses * (fullPrice - priceMultiplier) * BigInt(newcomers), discountDenominator);
+      const memberTotal = regular * BigInt(regulars) + newcomer * BigInt(newcomers);
+      const paymentTotal = memberTotal + organizer;
+      const roundingDifference = paymentTotal * 100n - expenses;
+
+      regularPayment.textContent = regulars ? formatAmount(regular) : "—";
+      newcomerPayment.textContent = newcomers ? formatAmount(newcomer) : "—";
+      organizerPayment.textContent = formatAmount(organizer);
+      chargeList.replaceChildren(...participants.map(participant => makeChargeRow(participant, participant.newcomer ? newcomer : regular)));
+      totalExpenses.textContent = formatCents(expenses);
+      totalMembers.textContent = formatAmount(memberTotal);
+      totalPayment.textContent = formatAmount(paymentTotal);
+      roundingNote.hidden = roundingDifference === 0n;
+
+      if (roundingDifference !== 0n) {
+        const shortfall = roundingDifference < 0n;
+        roundingNote.textContent = "四捨五入後" + (shortfall ? "少收 " : "多收 ")
+          + formatCents(shortfall ? -roundingDifference : roundingDifference) + "。";
+      }
+    }
+
+    addForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const name = memberName.value.trim();
+      if (!name) {
+        memberName.setCustomValidity("請輸入出席者姓名。");
+        memberName.reportValidity();
+        return;
+      }
+
+      addParticipant(name);
+      memberName.value = "";
+      memberName.focus();
+    });
+
+    memberName.addEventListener("input", () => memberName.setCustomValidity(""));
+    for (const input of [courtCost, shuttleCost, discount]) {
+      input.addEventListener("input", updateResults);
+    }
+
+    updateResults();
+  </script>
+</body>
+</html>
