@@ -111,6 +111,14 @@
       font-weight: 700;
     }
     .add-button:hover { background: #184d3a; }
+    .add-button:disabled, .clear-button:disabled { opacity: .55; cursor: default; }
+    .calculate-button { width: 100%; margin-top: 1rem; }
+    .history { margin-top: 1rem; }
+    .history-list { list-style: none; padding: 0; margin-top: .75rem; }
+    .history-list li { padding: .7rem 0; border-top: 1px solid var(--line); }
+    .history-list p { margin-top: .25rem; }
+    .history-message { margin-top: .6rem; }
+    .clear-button { padding: .35rem .65rem; border: 1px solid var(--line); border-radius: .55rem; color: inherit; background: var(--surface); }
     .roster { list-style: none; padding: 0; margin-top: .85rem; }
 
     .roster-row, .charge-row {
@@ -252,8 +260,18 @@
           </dl>
           <p class="quiet rounding-note" id="rounding-note" hidden></p>
         </div>
+        <button class="add-button calculate-button" id="calculate" type="button" disabled>計算並記錄</button>
       </section>
     </div>
+    <section class="panel history" aria-labelledby="history-title">
+      <div class="section-head">
+        <h2 class="section-title" id="history-title">歷史紀錄</h2>
+        <button class="clear-button" id="clear-history" type="button" disabled>清除紀錄</button>
+      </div>
+      <p class="quiet history-message" id="history-empty">目前沒有紀錄。</p>
+      <ul class="history-list" id="history-list" hidden></ul>
+      <p class="quiet history-message" id="history-status" role="status" hidden></p>
+    </section>
   </main>
 
   <script>
@@ -274,6 +292,15 @@
     const totalMembers = document.querySelector("#total-members");
     const totalPayment = document.querySelector("#total-payment");
     const roundingNote = document.querySelector("#rounding-note");
+    const calculateButton = document.querySelector("#calculate");
+    const clearHistoryButton = document.querySelector("#clear-history");
+    const historyList = document.querySelector("#history-list");
+    const historyEmpty = document.querySelector("#history-empty");
+    const historyStatus = document.querySelector("#history-status");
+    const historyKey = "club-fees.history.v1";
+    const historyDate = new Intl.DateTimeFormat("zh-TW", {
+      year: "numeric", month: "2-digit", day: "2-digit"
+    });
     const participants = [];
     const integerFormat = new Intl.NumberFormat("zh-TW");
     const fullPrice = 1000n;
@@ -399,13 +426,14 @@
 
       resultPrompt.hidden = !prompt;
       breakdown.hidden = Boolean(prompt);
+      calculateButton.disabled = Boolean(prompt);
       if (prompt) {
         resultPrompt.textContent = prompt;
         regularPayment.textContent = "—";
         newcomerPayment.textContent = "—";
         organizerPayment.textContent = "—";
         chargeList.replaceChildren();
-        return;
+        return null;
       }
 
       const expenses = court + shuttle;
@@ -433,6 +461,34 @@
         roundingNote.textContent = "四捨五入後" + (shortfall ? "少收 " : "多收 ")
           + formatCents(shortfall ? -roundingDifference : roundingDifference) + "。";
       }
+      return { regular: regularPayment.textContent, newcomer: newcomerPayment.textContent };
+    }
+
+    function readHistory() {
+      return JSON.parse(localStorage.getItem(historyKey) ?? "[]");
+    }
+
+    function renderHistory(records) {
+      const rows = document.createDocumentFragment();
+      for (const record of records) {
+        const row = document.createElement("li");
+        const date = document.createElement("strong");
+        date.textContent = record.date;
+        const charges = document.createElement("p");
+        charges.className = "quiet";
+        charges.textContent = "一般社員每人 " + record.regular + "　新人每人 " + record.newcomer;
+        row.append(date, charges);
+        rows.append(row);
+      }
+      historyList.replaceChildren(rows);
+      historyList.hidden = records.length === 0;
+      historyEmpty.hidden = records.length > 0;
+      clearHistoryButton.disabled = records.length === 0;
+    }
+
+    function showHistoryStatus(message) {
+      historyStatus.hidden = false;
+      historyStatus.textContent = message;
     }
 
     addForm.addEventListener("submit", event => {
@@ -454,7 +510,38 @@
       input.addEventListener("input", updateResults);
     }
 
+    calculateButton.addEventListener("click", () => {
+      const charges = updateResults();
+      if (!charges) return;
+
+      try {
+        const records = [{ date: historyDate.format(new Date()), ...charges }, ...readHistory()];
+        localStorage.setItem(historyKey, JSON.stringify(records));
+        renderHistory(records);
+        showHistoryStatus("已新增一筆紀錄。");
+      } catch {
+        showHistoryStatus("無法儲存紀錄，請檢查瀏覽器的儲存設定或可用空間。");
+      }
+    });
+
+    clearHistoryButton.addEventListener("click", () => {
+      if (!window.confirm("確定要清除所有歷史紀錄？")) return;
+
+      try {
+        localStorage.removeItem(historyKey);
+        renderHistory([]);
+        showHistoryStatus("已清除所有紀錄。");
+      } catch {
+        showHistoryStatus("無法清除紀錄，請檢查瀏覽器的儲存設定。");
+      }
+    });
+
     updateResults();
+    try {
+      renderHistory(readHistory());
+    } catch {
+      showHistoryStatus("無法讀取歷史紀錄，請檢查瀏覽器的儲存設定。");
+    }
   </script>
 </body>
 </html>
